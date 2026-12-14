@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: GetStream/setup-cli@v1
+      - name: Render the template
+        run: |
+          mkdir -p "$RUNNER_TEMP/template" "$RUNNER_TEMP/support-app/.stream"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/template"
+          cd "$RUNNER_TEMP/support-app"
+          printf 'key: test_api_key\nsecret: test_api_secret\napp_id: "1"\n' > .stream/creds.yaml
+          getstream init --template swift-ios-text --template-dir "$RUNNER_TEMP/template"
+      - name: Build the app
+        working-directory: ${{ runner.temp }}/support-app/ios
+        run: |
+          xcodebuild -version
+          xcodebuild -project SupportApp.xcodeproj -scheme SupportApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+      - name: Check that the API key reaches the app
+        run: |
+          plist="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/SupportApp.app/Info.plist"
+          test "$(plutil -extract StreamAPIKey raw "$plist")" = test_api_key
