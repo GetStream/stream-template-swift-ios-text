@@ -1,0 +1,30 @@
+{{- $name := swiftModule .Name -}}
+# {{$name}}
+
+A SwiftUI app for a Stream Agents text agent, on stream-agents-swift 0.9.1
+(StreamAgentsUI). It needs Xcode 26 or later.
+
+## Next steps
+
+1. The API key of your app is in `Secrets.xcconfig`, which is ignored by git.
+2. Set `Backend.tokenURL` in `{{$name}}/Session.swift` to the token route of
+   your backend.
+{{- if eq .Agent "my-agent"}}
+3. Set `agentName` in `{{$name}}/Session.swift` to the name of your agent
+   folder.
+{{- else}}
+3. The app connects to the agent `{{.Agent}}`.
+{{- end}}
+
+## Build
+
+Build the app for the iOS Simulator:
+
+    xcodebuild -project {{$name}}.xcodeproj -scheme {{$name}} -destination 'generic/platform=iOS Simulator' build
+
+On a Mac with Apple silicon, add `ARCHS=arm64` before `build` to build one
+architecture only.
+
+Or open the project in Xcode:
+
+    open {{$name}}.xcodeproj

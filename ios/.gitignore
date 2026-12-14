@@ -1,0 +1,5 @@
+# Written by getstream init: the app's API key. Don't commit it.
+Secrets.xcconfig
+xcuserdata/
+build/
+DerivedData/

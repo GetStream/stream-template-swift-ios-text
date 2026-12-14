@@ -1,0 +1,52 @@
+import Foundation
+import StreamAgentsCore
+
+/// The agent the app talks to: its folder under agents/, synced with
+/// `getstream agents sync`.
+let agentName = "{{.Agent}}"
+
+/// The app's public API key, from Secrets.xcconfig through Info.plist.
+/// The secret never ships in the app.
+let apiKey = Bundle.main.object(forInfoDictionaryKey: "StreamAPIKey") as? String ?? ""
+
+let agents = StreamAgents(apiKey: apiKey)
+
+/// Signs the user in. The SDK asks the token provider again when the
+/// token expires or is refused. In your app, call it when the user signs in.
+func signIn(userID: String = "jlahey") {
+    agents.setUser(User(id: userID), token: { completion in
+        Task {
+            do {
+                completion(.success(try await Backend.token()))
+            } catch {
+                completion(.failure(error))
+            }
+        }
+    })
+}
+
+func startSession() async throws -> AgentSession {
+    try await agents.agent(agentName).sessions.create()
+}
+
+/// Your backend, which mints a token for the signed-in user with the
+/// app's secret (https://getstream.io/agents/docs/auth/).
+nonisolated enum Backend {
+    /// The token server of the quickstart. Change it to your backend's
+    /// token route. The simulator reaches the Mac's localhost; a device
+    /// needs the Mac's address.
+    static let tokenURL = URL(string: "http://localhost:3001/api/agent-token")!
+
+    /// Fetches a token the way the quickstart's token server returns it:
+    /// a GET, answered with the token as plain text. Before you have a
+    /// backend, `getstream token jlahey --ttl 2h` prints a token you can
+    /// return here instead. Don't commit it.
+    static func token() async throws -> UserToken {
+        let (data, response) = try await URLSession.shared.data(from: tokenURL)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        let token = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return UserToken(rawValue: token)
+    }
+}
